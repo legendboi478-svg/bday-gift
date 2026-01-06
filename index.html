@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    overflow:hidden;
+    font-family:'Segoe UI',sans-serif;
+}
+#start{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    cursor:pointer;
+    animation:pulse 1.5s infinite;
+    color:#ff6f91;
+}
+#start span{font-size:14px;color:#ff9fbf;}
+@keyframes pulse{
+    0%{transform:translate(-50%,-50%) scale(1);}
+    50%{transform:translate(-50%,-50%) scale(1.1);}
+    100%{transform:translate(-50%,-50%) scale(1);}
+}
+canvas{display:none;}
+.wish{
+    position:absolute;
+    left:20px;
+    color:#ffb7c5;
+    font-size:16px;
+}
+#date{
+    position:absolute;
+    bottom:40px;
+    right:40px;
+    color:#ff9fbf;
+    font-size:18px;
+    opacity:0;
+    transition:2s;
+}
+#replay{
+    position:absolute;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    padding:6px 16px;
+    background:#ff6f91;
+    color:black;
+    border:none;
+    border-radius:20px;
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="start" onclick="begin()">
+    <div style="font-size:50px">❤</div>
+    <span>tap to open</span>
+</div>
+
+<canvas id="c"></canvas>
+<div id="date">17 January</div>
+<button id="replay" onclick="location.reload()">Replay</button>
+
+<audio id="music" loop>
+  <source src="goldenbrown.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+const music = document.getElementById("music");
+
+c.width = innerWidth;
+c.height = innerHeight;
+
+let grow = 0;
+let done = false;
+
+function begin(){
+    document.getElementById("start").style.display="none";
+    c.style.display="block";
+    music.volume = 0;
+    music.play();
+    fadeMusic();
+    animate();
+}
+
+function fadeMusic(){
+    let v=0;
+    let i=setInterval(()=>{
+        v+=0.01;
+        music.volume=v;
+        if(v>=0.4) clearInterval(i);
+    },120);
+}
+
+function animate(){
+    ctx.clearRect(0,0,c.width,c.height);
+    drawTrunk(grow);
+    drawBranches(grow);
+
+    if(grow > 0.75){
+        drawCanopy((grow-0.75)/0.25);
+    }
+
+    if(grow < 1){
+        grow += 0.004;
+        requestAnimationFrame(animate);
+    } else if(!done){
+        done = true;
+        wishes();
+        setTimeout(()=>document.getElementById("date").style.opacity=1,2000);
+        setTimeout(()=>document.getElementById("replay").style.display="block",4000);
+    }
+}
+
+// 🌳 Trunk
+function drawTrunk(p){
+    ctx.strokeStyle="#ff6f91";
+    ctx.lineWidth=10;
+    ctx.beginPath();
+    ctx.moveTo(c.width/2, c.height-40);
+    ctx.bezierCurveTo(
+        c.width/2+5, c.height-200*p,
+        c.width/2-5, c.height-350*p,
+        c.width/2, c.height-420*p
+    );
+    ctx.stroke();
+}
+
+// 🌿 Main curved branches
+function drawBranches(p){
+    if(p < 0.4) return;
+    let y = c.height-420*p;
+    ctx.strokeStyle="#ff6f91";
+    ctx.lineWidth=6;
+
+    for(let s of [-1,1]){
+        ctx.beginPath();
+        ctx.moveTo(c.width/2, y);
+        ctx.bezierCurveTo(
+            c.width/2+s*120*p, y-40*p,
+            c.width/2+s*200*p, y-140*p,
+            c.width/2+s*240*p, y-200*p
+        );
+        ctx.stroke();
+    }
+}
+
+// 🌸 FULL cherry blossom canopy
+function drawCanopy(p){
+    let cx = c.width/2;
+    let cy = c.height-620;
+    let radiusX = 260*p;
+    let radiusY = 140*p;
+
+    for(let i=0;i<600;i++){
+        let angle = Math.random()*Math.PI*2;
+        let rX = Math.random()*radiusX;
+        let rY = Math.random()*radiusY;
+
+        let x = cx + Math.cos(angle)*rX;
+        let y = cy + Math.sin(angle)*rY;
+
+        ctx.save();
+        ctx.globalAlpha = 0.7;
+        ctx.shadowColor="#ffb7c5";
+        ctx.shadowBlur=6;
+        ctx.fillStyle="#ffb7c5";
+        ctx.font="12px Arial";
+        ctx.fillText("❤", x, y);
+        ctx.restore();
+    }
+}
+
+// ✍️ Wishes
+function wishes(){
+const lines=[
+ "Happy Birthday 🎂",
+ "Hope today feels gentle",
+ "May this year be kind to you",
+ "Keep smiling",
+ "You matter more than you know"
+];
+lines.forEach((t,i)=>{
+ setTimeout(()=>{
+  let d=document.createElement("div");
+  d.className="wish";
+  d.style.top=(120+i*30)+"px";
+  document.body.appendChild(d);
+  let j=0;
+  let type=setInterval(()=>{
+    d.innerText=t.slice(0,j++);
+    if(j>t.length) clearInterval(type);
+  },60);
+ },600+i*700);
+});
+}
+</script>
+
+</body>
+</html>
